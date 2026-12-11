@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>養豬場雙模式財務損益與現金流試算模型</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --primary: #1e3a5f;
+    --accent: #2b6cb0;
+    --border: #d1d9e6;
+    --text: #1a202c;
+    --muted: #64748b;
+    --pos: #15803d;
+    --neg: #b91c1c;
+  }
+  * { box-sizing: border-box; font-family: "Microsoft JhengHei", "PingFang TC", sans-serif; }
+  body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); }
+  .container { max-width: 1360px; margin: 0 auto; }
+  .header {
+    background: var(--primary); color: #fff; padding: 20px 24px; border-radius: 10px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+    margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+  }
+  .header h1 { margin: 0; font-size: 22px; letter-spacing: 0.5px; }
+  .header p { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
+  .header-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .mode-switch {
+    display: flex; background: rgba(255,255,255,0.15); border-radius: 8px; padding: 4px;
+  }
+  .mode-btn {
+    border: none; background: transparent; color: #e2e8f0; padding: 8px 16px;
+    font-size: 14px; font-weight: bold; cursor: pointer; border-radius: 6px; transition: 0.2s;
+  }
+  .mode-btn.active { background: #fff; color: var(--primary); }
+  .export-btn {
+    background: #16a34a; color: #fff; border: none; padding: 10px 18px; border-radius: 6px;
+    font-size: 14px; font-weight: bold; cursor: pointer; transition: 0.2s;
+  }
+  .export-btn:hover { background: #15803d; }
+  .reset-btn {
+    background: #475569; color: #fff; border: none; padding: 10px 14px; border-radius: 6px;
+    font-size: 13px; cursor: pointer;
+  }
+  .reset-btn:hover { background: #334155; }
+
+  .meta-bar {
+    background: var(--card); padding: 14px 20px; border-radius: 8px; border: 1px solid var(--border);
+    margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center;
+  }
+  .meta-bar label { font-size: 13px; font-weight: bold; color: var(--primary); }
+  .meta-bar input {
+    padding: 6px 10px; border: 1px solid var(--border); border-radius: 5px; font-size: 14px; margin-left: 6px;
+  }
+
+  .grid-main { display: grid; grid-template-columns: 455px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 1024px) { .grid-main { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--card); border-radius: 10px; border: 1px solid var(--border);
+    padding: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); margin-bottom: 20px;
+  }
+  .panel-title {
+    font-size: 16px; font-weight: bold; color: var(--primary); border-bottom: 2px solid var(--primary);
+    padding-bottom: 8px; margin: 0 0 14px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .sec-group { margin-bottom: 16px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; background: #fafbfc; }
+  .sec-group h3 { margin: 0 0 10px; font-size: 14px; color: var(--accent); border-left: 3px solid var(--accent); padding-left: 8px; }
+  .form-row {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;
+  }
+  .form-row:last-child { margin-bottom: 0; }
+  .form-row label { font-size: 13px; color: #334155; flex: 1; }
+  .form-row .input-wrap { display: flex; align-items: center; gap: 4px; }
+  .form-row input, .form-row select {
+    width: 115px; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 4px;
+    text-align: right; font-size: 13px; background: #fff;
+  }
+  .form-row select { text-align: left; width: 155px; }
+  .form-row span.unit { font-size: 12px; color: var(--muted); width: 42px; }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .sub-box {
+    background: #f1f5f9; border-radius: 6px; padding: 8px 10px; margin: 6px 0 8px; border-left: 3px solid #94a3b8;
+  }
+  .calc-preview {
+    font-size: 12px; color: #1e40af; background: #eff6ff; padding: 5px 8px; border-radius: 4px;
+    margin-top: 6px; text-align: right; font-weight: bold;
+  }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  @media (max-width: 768px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px;
+    border-top: 4px solid var(--accent);
+  }
+  .kpi-card .k-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .kpi-card .k-val { font-size: 20px; font-weight: bold; color: var(--text); }
+  .kpi-card .k-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: right; }
+  th { background: #f1f5f9; color: var(--primary); font-weight: bold; text-align: center; }
+  td:first-child, th:first-child { text-align: left; }
+  tr.cat-row td { background: #e2e8f0; font-weight: bold; color: var(--primary); text-align: left; }
+  tr.total-row td { background: #f8fafc; font-weight: bold; border-top: 2px solid #64748b; border-bottom: 2px solid #64748b; }
+  .pos { color: var(--pos); font-weight: bold; }
+  .neg { color: var(--neg); font-weight: bold; }
+
+  .cf-table-wrap { overflow-x: auto; }
+  .cf-table th, .cf-table td { min-width: 78px; font-size: 12px; padding: 6px 6px; }
+  .cf-table td input {
+    width: 58px; padding: 3px 4px; border: 1px solid #94a3b8; border-radius: 3px;
+    text-align: right; font-size: 12px; background: #fffbeb;
+  }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: bold;
+    background: #dbeafe; color: #1e40af;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>養豬場雙模式財務損益與現金流試算模型</h1>
+      <p>支援「繁殖場」與「一貫／外購育肥場」獨立切換 ｜ 單月與年度損益結構 ＋ 12 個月動態現金流</p>
+    </div>
+    <div class="header-actions">
+      <div class="mode-switch">
+        <button id="btnModeA" class="mode-btn active" onclick="switchMode('A')">模式 A：繁殖場模型</button>
+        <button id="btnModeB" class="mode-btn" onclick="switchMode('B')">模式 B：一貫／育肥場模型</button>
+      </div>
+      <button class="reset-btn" onclick="resetDefaults()">恢復預設值</button>
+      <button class="export-btn" onclick="exportToExcel()">匯出純白黑框 Excel (.xlsx)</button>
+    </div>
+  </div>
+
+  <div class="meta-bar">
+    <div>
+      <label>評估牧場名稱：<input type="text" id="farmName" value="範例評估牧場" style="width:180px; text-align:left;"></label>
+    </div>
+    <div>
+      <label>評估基準年度：<input type="text" id="evalYear" value="115年度" style="width:100px; text-align:left;"></label>
+    </div>
+    <div style="font-size:12px; color:#475569;">
+      ※ 匯出之 Excel 報表自動套用「純白底色、純黑文字、黑色實線框線」正式列印格式。
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <!-- 左側輸入設定區 -->
+    <div>
+      <!-- 模式 A 輸入 -->
+      <div id="inputsA">
+        <div class="panel">
+          <div class="panel-title">
+            <span>模式 A 設定：繁殖場（&gt;25kg 保育豬／離乳豬）</span>
+            <span class="badge">自繁分娩導向</span>
+          </div>
+
+          <div class="sec-group">
+            <h3>一、規模與繁殖生產效率</h3>
+            <div class="form-row"><label>在養基礎母豬頭數</label><div class="input-wrap"><input type="number" id="a_sows" value="500"><span class="unit">頭</span></div></div>
+            <div class="form-row"><label>母豬年產胎次</label><div class="input-wrap"><input type="number" step="0.05" id="a_litters_yr" value="2.25"><span class="unit">胎/年</span></div></div>
+            <div class="form-row"><label>窩均離乳頭數</label><div class="input-wrap"><input type="number" step="0.1" id="a_wean_litter" value="10.5"><span class="unit">頭/窩</span></div></div>
+            <div class="form-row"><label>保育期育成率（轉 &gt;25kg 保育豬）</label><div class="input-wrap"><input type="number" step="0.5" id="a_nursery_surv" value="95.0"><span class="unit">%</span></div></div>
+            <div class="form-row"><label>母豬年更新淘汰率</label><div class="input-wrap"><input type="number" step="1" id="a_cull_rate" value="40"><span class="unit">%/年</span></div></div>
+          </div>
+
+          <div class="sec-group">
+            <h3>二、產品銷售比例與計價設定</h3>
+            <div class="form-row"><label>毛豬拍賣牌價基準</label><div class="input-wrap"><input type="number" step="0.5" id="a_market_price" value="85"><span class="unit">元/kg</span></div></div>
+
+            <!-- 主力產品：>25kg 保育豬 -->
+            <div class="sub-box">
+              <div class="form-row"><label><strong>&gt;25kg 保育豬出售比例（主力）</strong></label><div class="input-wrap"><input type="number" id="a_piglet_ratio" value="85" oninput="syncRatioA('piglet')"><span class="unit">%</span></div></div>
+              <div class="form-row"><label>保育豬計價方式</label>
+                <div class="input-wrap">
+                  <select id="a_piglet_price_mode" onchange="togglePigletModeA()">
+                    <option value="fixed">客製議價 / 合約固定單價</option>
+                    <option value="weight_formula">依體重公式（底價＋超重加價）</option>
+                  </select>
+                </div>
+              </div>
+              <div id="a_piglet_fixed_box">
+                <div class="form-row"><label>保育豬出售單價（&gt;25kg）</label><div class="input-wrap"><input type="number" id="a_piglet_price" value="5100"><span class="unit">元/頭</span></div></div>
+              </div>
+              <div id="a_piglet_formula_box" style="display:none;">
+                <div class="form-row"><label>保育豬平均出售體重</label><div class="input-wrap"><input type="number" step="0.5" id="a_piglet_wt" value="28"><span class="unit">kg</span></div></div>
+                <div class="form-row"><label>基準體重門檻（預設25kg）</label><div class="input-wrap"><input type="number" step="0.5" id="a_piglet_base_wt" value="25"><span class="unit">kg</span></div></div>
+                <div class="form-row"><label>基準體重單價（25kg底價）</label><div class="input-wrap"><input type="number" id="a_piglet_base_price" value="4800"><span class="unit">元/頭</span></div></div>
+                <div class="form-row"><label>超過基準重每公斤加價</label><div class="input-wrap"><input type="number" id="a_piglet_over_rate" value="90"><span class="unit">元/kg</span></div></div>
+              </div>
+              <div class="calc-preview" id="a_piglet_price_preview">目前保育豬核算單價：5,100 元/頭</div>
+            </div>
+
+            <!-- 彈性搭配：離乳仔豬（客製化議價或公式） -->
+            <div class="sub-box">
+              <div class="form-row"><label><strong>離乳仔豬出售比例（自動平衡）</strong></label><div class="input-wrap"><input type="number" id="a_wean_ratio" value="15" readonly style="background:#e2e8f0;"><span class="unit">%</span></div></div>
+              <div class="form-row"><label>離乳仔豬計價方式</label>
+                <div class="input-wrap">
+                  <select id="a_wean_price_mode" onchange="toggleWeanMode()">
+                    <option value="fixed">客製化議價單價（直接輸入）</option>
+                    <option value="market">連動拍賣牌價＋10kg底價表</option>
+                  </select>
+                </div>
+              </div>
+              <div id="a_fixed_box">
+                <div class="form-row"><label>離乳仔豬客製協議單價</label><div class="input-wrap"><input type="number" id="a_wean_fixed_price" value="2850"><span class="unit">元/頭</span></div></div>
+              </div>
+              <div id="a_market_box" style="display:none;">
+                <div class="form-row"><label>離乳仔豬出售平均體重</label><div class="input-wrap"><input type="number" step="0.5" id="a_wean_wt" value="7.5"><span class="unit">kg</span></div></div>
+                <div class="form-row"><label id="lbl_a_base10">10kg 基準底價（牌價85元/kg時）</label><div class="input-wrap"><input type="number" id="a_base10_price" value="2850"><span class="unit">元/頭</span></div></div>
+                <div class="form-row"><label>牌價每增減1元底價增減</label><div class="input-wrap"><input type="number" id="a_price_step" value="50"><span class="unit">元</span></div></div>
+                <div class="form-row"><label>離10kg每公斤增減重單價</label><div class="input-wrap"><input type="number" id="a_wt_diff_price" value="85"><span class="unit">元/kg</span></div></div>
+              </div>
+              <div class="calc-preview" id="a_wean_price_preview">目前離乳仔豬核算單價：2,850 元/頭</div>
+            </div>
+
+            <div class="form-row"><label>淘汰母豬平均殘值</label><div class="input-wrap"><input type="number" id="a_cull_price" value="10500"><span class="unit">元/頭</span></div></div>
+            <div class="form-row"><label>新女豬購入單價</label><div class="input-wrap"><input type="number" id="a_gilt_price" value="18000"><span class="unit">元/頭</span></div></div>
+          </div>
+
+          <div class="sec-group">
+            <h3>三、飼料與變動生產成本</h3>
+            <div class="form-row"><label>母豬群平均料價（懷孕/哺乳）</label><div class="input-wrap"><input type="number" step="0.1" id="a_sow_feed_price" value="15.2"><span class="unit">元/kg</span></div></div>
+            <div class="form-row"><label>每頭母豬年耗料量</label><div class="input-wrap"><input type="number" id="a_sow_feed_yr" value="1150"><span class="unit">kg/年</span></div></div>
+            <div class="form-row"><label>教槽與保育料平均單價</label><div class="input-wrap"><input type="number" step="0.1" id="a_nursery_feed_price" value="21.5"><span class="unit">元/kg</span></div></div>
+            <div class="form-row"><label>離乳階段頭均耗料（教槽/奶粉）</label><div class="input-wrap"><input type="number" step="0.5" id="a_wean_feed_kg" value="3.5"><span class="unit">kg/頭</span></div></div>
+            <div class="form-row"><label>&gt;25kg 保育豬階段頭均耗料</label><div class="input-wrap"><input type="number" step="1" id="a_piglet_feed_kg" value="34"><span class="unit">kg/頭</span></div></div>
+            <div class="form-row"><label>疫苗費用（母豬＋仔豬分攤）</label><div class="input-wrap"><input type="number" id="a_vac_head" value="220"><span class="unit">元/出豬</span></div></div>
+            <div class="form-row"><label>治療藥品與保健添加劑</label><div class="input-wrap"><input type="number" id="a_med_head" value="260"><span class="unit">元/出豬</span></div></div>
+            <div class="form-row"><label>公豬精液與配種耗材</label><div class="input-wrap"><input type="number" id="a_semen_litter" value="450"><span class="unit">元/窩</span></div></div>
+          </div>
+
+          <div class="sec-group">
+            <h3>四、固定管理費用（每月）</h3>
+            <div class="form-row"><label>現場與管理員工人數</label><div class="input-wrap"><input type="number" id="a_staff_cnt" value="6"><span class="unit">人</span></div></div>
+            <div class="form-row"><label>平均每人月薪（含勞健保）</label><div class="input-wrap"><input type="number" id="a_staff_sal" value="42000"><span class="unit">元/月</span></div></div>
+            <div class="form-row"><label>每月績效獎金提撥</label><div class="input-wrap"><input type="number" id="a_bonus_mo" value="25000"><span class="unit">元/月</span></div></div>
+            <div class="form-row"><label>每月場地租金支出</label><div class="input-wrap"><input type="number" id="a_rent_mo" value="130000"><span class="unit">元/月</span></div></div>
+            <div class="form-row"><label>每月水電瓦斯費</label><div class="input-wrap"><input type="number" id="a_util_mo" value="95000"><span class="unit">元/月</span></div></div>
+            <div class="form-row"><label>每月修繕與水電材料預備</label><div class="input-wrap"><input type="number" id="a_repair_mo" value="65000"><span class="unit">元/月</span></div></div>
+            <div class="form-row"><label>每月設備與建設折舊攤提</label><div class="input-wrap"><input type="number" id="a_depr_mo" value="120000"><span class="unit">元/月</span></div></div>
+            <div class="form-row"><label>其他營業費用（運費/耗材/雜支）</label><div class="input-wrap"><input type="number" id="a_misc_mo" value="55000"><span class="unit">元/月</span></div></div>
+          </div>
+
+          <div class="sec-group">
+            <h3>五、融資貸款與週轉金設定</h3>
+            <div class="form-row"><label>期初可用週轉現金</label><div class="input-wrap"><input type="number" id="a_init_cash" value="5000000"><span class="unit">元</span></div></div>
+            <div class="form-row"><label>貸款本金總額</label><div class="input-wrap"><input type="number" id="a_loan_amt" value="6000000"><span class="unit">元</span></div></div>
+            <div class="form-row"><label>貸款年利率</label><div class="input-wrap"><input type="number" step="0.05" id="a_loan_rate" value="2.35"><span class="unit">%</span></div></div>
+            <div class="form-row"><label>總還款期數（月）</label><div class="input-wrap"><input type="number" id="a_loan_months" value="60"><span class="unit">月</span></div></div>
+            <div class="form-row"><label>還款方式</label>
+              <div class="input-wrap">
+                <select id="a_loan_type">
+                  <option value="amortize">本息平均攤還</option>
+                  <option value="interest_only">寬限期（只繳息）</option>
+                </select>
+              </div>
+            </div>
+            <div class="hint">※ 利息費用計入損益表「營業外費用」；償還本金不列費用，但計入下方「12個月現金流」實際支出。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 模式 B 輸入 -->
+      <div id="inputsB" style="display:none;">
+        <div class="panel">
+          <div class="panel-title">
+            <span>模式 B 設定：一貫／外購育肥場</span>
+            <span class="badge">肉豬育肥導向</span>
+          </div>
+
+          <div class="sec-group">
+            <h3>一、豬源結構與育成效率</h3>
+            <div class="form-row"><label>自有母豬頭數（純育肥填 0）</label><div class="input-wrap"><input type="number" id="b_sows" value="250"><span class="unit">頭</span></div></div>
+            <div class="form-row"><label>自有母豬年產胎次</label><div class="input-wrap"><input type="number" step="0.05" id="b_litters_yr" value="2.20"><span class="unit">胎/年</span></div></div>
+            <div class="form-row"><label>窩均離乳頭數</label><div class="input-wrap"><input type="number" step="0.1" id="b_wean_litter" value="10.2"><span class="unit">頭/窩</span></div></div>
+            <div class="form-row"><label>保育期育成率</label><div class="input-wrap"><input type="number" step="0.5" id="b_nursery_surv" value="95.0"><span class="unit">%</span></div></div>
+            <div class="form-row"><label>每月外購小豬頭數</label><div class="input-wrap"><input type="number" id="b_buy_piglets" value="150"><span class="unit">頭/月</span></div></div>
+            <div class="form-row"><label>外購小豬平均體重</label><div class="input-wrap"><input type="number" step="0.5" id="b_buy_wt" value="25"><span class="unit">kg</span></div></div>
+            <div class="form-row"><label>外購小豬單價</label><div class="input-wrap"><input type="number" id="b_buy_price" value="5000"><span class="unit">元/頭</span></div></div>
+            <div class="form-row"><label>肉豬肥育期育成率</label><div class="input-wrap"><input type="number" step="0.5" id="b_finish_surv" value="94.0"><span class="unit">%</span></div></div>
+          </div>
+
+          <div class="sec-group">
+            <h3>二、出貨規格分配與市場單價</h3>
+            <div class="form-row"><label>轉入肉豬育肥比例（自動平衡）</label><div class="input-wrap"><input type="number" id="b_finish_ratio" value="80" readonly style="background:#e2e8f0;"><span class="unit">%</span></div></div>
+            <div class="form-row"><label>肉豬上市平均體重</label><div class="input-wrap"><input type="number" step="0.5" id="b_market_wt" value="118"><span class="unit">kg</span></div></div>
+            <div class="form-row"><label>毛豬拍賣市場牌價</label><div class="input-wrap"><input type="number" step="0.5" id="b_market_price" value="86"><span class="unit">元/kg</span></div></div>
+            <div class="form-row"><label>拍賣手續費與扣重折損率</label><div class="input-wrap"><input type="number" step="0.1" id="b_auction_fee_rate" value="2.5"><span class="unit">%</span></div></div>
+            <div class="form-row"><label>&gt;25kg 保育豬直接出售比例</label><div class="input-wrap"><input type="number" id="b_piglet_ratio" value="15" oninput="syncRatioB()"><span class="unit">%</span></div></div>
+            <div class="form-row"><label>&gt;25kg 保育豬出售單價</label><div class="input-wrap"><input type="number" id="b_piglet_price" value="5050"><span class="unit">元/頭</span></div></div>
+            <div class="form-row"><label>自產離乳仔豬直接出售比例</label><div class="input-wrap"><input type="number" id="b_wean_ratio" value="5" oninput="syncRatioB()"><span class="unit">%</span></div></div>
+            <div class="form-row"><label>離乳仔豬客製協議單價</label><div class="input-wrap"><input type="number" id="b_wean_price" value="2850"><span class="unit">元/頭</span></div></div>
+            <div class="form-row"><label>淘汰母豬單頭殘值</label><div class="input-wrap"><input type="number" id="b_cull_price" value="10500"><span class="unit">元/頭</span></div></div>
+            <div class="form-row"><label>新女豬單價（年更新率預設40%）</label><div class="input-wrap"><input type="number" id="b_gilt_price" value="18000"><span class="unit">元/頭</span></div></div>
+          </div>
+
+          <div class="sec-group">
+            <h3>三、飼料轉換率（FCR）與變動成本</h3>
+            <div class="form-row"><label>肉豬全程料肉比（FCR）</label><div class="input-wrap"><input type="number" step="0.05" id="b_fcr" value="2.85"><span class="unit">倍</span></div></div>
+            <div class="form-row"><label>肉豬飼料平均單價</label><div class="input-wrap"><input type="number" step="0.1" id="b_finish_feed_price" value="14.5"><span class="unit">元/kg</span></div></div>
+            <div class="form-row"><label>母豬與教槽保育料平均單價</label><div class="input-wrap"><input type="number" step="0.1" id="b_sow_feed_price" value="16.5"><span class="unit">元/kg</span></div></div>
+            <div class="form-row"><label>肉豬疫苗費用</label><div class="input-wrap"><input type="number" id="b_vac_head" value="260"><span class="unit">元/頭</span></div></div>
+            <div class="form-row"><label>治療藥品與保健費</label><div class="input-wrap"><input type="number" id="b_med_head" value="420"><span class="unit">元/頭</span></div></div>
+            <div class="form-row"><label>毛豬抓豬與運輸費</label><div class="input-wrap"><input type="number" id="b_freight_head" value="180"><span class="unit">元/頭</span></div></div>
+          </div>
+
+          <div class="sec-group">
+            <h3>四、固定管理費用（每月）</h3>
+            <div class="form-row"><label>現場與管理員工人數</label><div class="input-wrap"><input type="number" id="b_staff_cnt" value="5"><span class="unit">人</span></div></div>
+            <div class="form-row"><label>平均每人月薪（含勞健保）</label><div class="input-wrap"><input type="number" id="b_staff_sal" value="42000"><span class="unit">元/月</span></div></div>
+            <div class="form-row"><label>每月績效獎金提撥</label><div class="input-wrap"><input type="number" id="b_bonus_mo" value="30000"><span class="unit">元/月</span></div></div>
+            <div class="form-row"><label>每月場地租金支出</label><div class="input-wrap"><input type="number" id="b_rent_mo" value="100000"><span class="unit">元/月</span></div></div>
+            <div class="form-row"><label>每月水電瓦斯費</label><div class="input-wrap"><input type="number" id="b_util_mo" value="85000"><span class="unit">元/月</span></div></div>
+            <div class="form-row"><label>每月環保廢水處理耗材費</label><div class="input-wrap"><input type="number" id="b_waste_mo" value="25000"><span class="unit">元/月</span></div></div>
+            <div class="form-row"><label>每月修繕與設備維護費</label><div class="input-wrap"><input type="number" id="b_repair_mo" value="65000"><span class="unit">元/月</span></div></div>
+            <div class="form-row"><label>每月設備與建設折舊攤提</label><div class="input-wrap"><input type="number" id="b_depr_mo" value="100000"><span class="unit">元/月</span></div></div>
+            <div class="form-row"><label>其他營業費用（雜支/化製）</label><div class="input-wrap"><input type="number" id="b_misc_mo" value="45000"><span class="unit">元/月</span></div></div>
+          </div>
+
+          <div class="sec-group">
+            <h3>五、融資貸款與週轉金設定</h3>
+            <div class="form-row"><label>期初可用週轉現金</label><div class="input-wrap"><input type="number" id="b_init_cash" value="6000000"><span class="unit">元</span></div></div>
+            <div class="form-row"><label>貸款本金總額</label><div class="input-wrap"><input type="number" id="b_loan_amt" value="8000000"><span class="unit">元</span></div></div>
+            <div class="form-row"><label>貸款年利率</label><div class="input-wrap"><input type="number" step="0.05" id="b_loan_rate" value="2.35"><span class="unit">%</span></div></div>
+            <div class="form-row"><label>總還款期數（月）</label><div class="input-wrap"><input type="number" id="b_loan_months" value="60"><span class="unit">月</span></div></div>
+            <div class="form-row"><label>還款方式</label>
+              <div class="input-wrap">
+                <select id="b_loan_type">
+                  <option value="amortize">本息平均攤還</option>
+                  <option value="interest_only">寬限期（只繳息）</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右側報表輸出區 -->
+    <div>
+      <!-- KPI 摘要卡片 -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="k-label">單月平均營業收入</div>
+          <div class="k-val" id="kpi_rev">0</div>
+          <div class="k-sub" id="kpi_rev_sub">年度：0 元</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-label">單月平均總支出（含業外息）</div>
+          <div class="k-val" id="kpi_exp">0</div>
+          <div class="k-sub" id="kpi_exp_sub">飼料占比：0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-label">單月平均稅前淨利</div>
+          <div class="k-val" id="kpi_profit">0</div>
+          <div class="k-sub" id="kpi_profit_sub">淨利率：0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-label" id="kpi_unit_label">單頭完全生產成本</div>
+          <div class="k-val" id="kpi_unit_cost">0</div>
+          <div class="k-sub" id="kpi_be_sub">損益兩平點：-</div>
+        </div>
+      </div>
+
+      <!-- 損益結構表 -->
+      <div class="panel">
+        <div class="panel-title">
+          <span id="pnlTitle">一、綜合損益與成本結構預估表（單月平均 vs 年度累計）</span>
+          <span class="badge">對標會計科目與費用率</span>
+        </div>
+        <table id="pnlTable">
+          <thead>
+            <tr>
+              <th style="width:32%;">會計項目</th>
+              <th style="width:16%;">月均頭數/說明</th>
+              <th style="width:18%;">單月平均金額 (元)</th>
+              <th style="width:19%;">年度累計金額 (元)</th>
+              <th style="width:15%;">占總成本費用%</th>
+            </tr>
+          </thead>
+          <tbody id="pnlBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 12個月動態現金流表 -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>二、12 個月動態現金流與週轉金水位預測</span>
+          <span class="badge" style="background:#fef3c7; color:#92400e;">可微調各月出貨批次係數 (%)</span>
+        </div>
+        <div class="hint" style="margin-bottom:10px;">
+          提示：可直接修改第一列「<strong>出貨批次係數(%)</strong>」（例如新場或批次調整前 2 個月出貨為 0% 或 50%，後續月份補回 120%），系統會即時重算每月現金淨流入、<strong>償還貸款本金</strong>及<strong>期末銀行餘額（最低水位標紅警示）</strong>。
+        </div>
+        <div class="cf-table-wrap">
+          <table class="cf-table" id="cfTable">
+            <thead id="cfHead"></thead>
+            <tbody id="cfBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentMode = 'A';
+let cfMultipliers = [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100];
+let latestPnlRows = [];
+let latestCfData = {};
+
+function fmt(num) {
+  if (isNaN(num) || num === null) return '0';
+  return Math.round(num).toLocaleString('zh-TW');
+}
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.getElementById('btnModeA').classList.toggle('active', mode === 'A');
+  document.getElementById('btnModeB').classList.toggle('active', mode === 'B');
+  document.getElementById('inputsA').style.display = mode === 'A' ? 'block' : 'none';
+  document.getElementById('inputsB').style.display = mode === 'B' ? 'block' : 'none';
+  calculate();
+}
+
+function togglePigletModeA() {
+  const mode = document.getElementById('a_piglet_price_mode').value;
+  document.getElementById('a_piglet_fixed_box').style.display = mode === 'fixed' ? 'block' : 'none';
+  document.getElementById('a_piglet_formula_box').style.display = mode === 'formula' ? 'block' : 'none';
+  calculate();
+}
+
+function toggleWeanMode() {
+  const mode = document.getElementById('a_wean_price_mode').value;
+  document.getElementById('a_market_box').style.display = mode === 'market' ? 'block' : 'none';
+  document.getElementById('a_fixed_box').style.display = mode === 'fixed' ? 'block' : 'none';
+  calculate();
+}
+
+function syncRatioA() {
+  let p = parseFloat(document.getElementById('a_piglet_ratio').value) || 0;
+  if (p < 0) p = 0;
+  if (p > 100) p = 100;
+  document.getElementById('a_wean_ratio').value = (100 - p).toFixed(0);
+  calculate();
+}
+
+function syncRatioB() {
+  let p = parseFloat(document.getElementById('b_piglet_ratio').value) || 0;
+  let w = parseFloat(document.getElementById('b_wean_ratio').value) || 0;
+  if (p < 0) p = 0;
+  if (w < 0) w = 0;
+  if (p + w > 100) {
+    w = 100 - p;
+    document.getElementById('b_wean_ratio').value = w.toFixed(0);
+  }
+  document.getElementById('b_finish_ratio').value = (100 - p - w).toFixed(0);
+  calculate();
+}
+
+function calcLoan(principal, annualRatePct, months, type) {
+  if (principal <= 0 || months <= 0) return { interestMo: 0, principalMo: 0, paymentMo: 0 };
+  const r = (annualRatePct / 100) / 12;
+  if (type === 'interest_only' || r === 0) {
+    const interestMo = principal * r;
+    const principalMo = type === 'interest_only' ? 0 : (principal / months);
+    return { interestMo, principalMo, paymentMo: interestMo + principalMo };
+  }
+  const paymentMo = principal * (r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
+  const interestMo = principal * r;
+  const principalMo = paymentMo - interestMo;
+  return { interestMo, principalMo, paymentMo };
+}
+
+function getVal(id) {
+  return parseFloat(document.getElementById(id).value) || 0;
+}
+
+function calculate() {
+  if (currentMode === 'A') {
+    calcModeA();
+  } else {
+    calcModeB();
+  }
+}
+
+function calcModeA() {
+  const sows = getVal('a_sows');
+  const littersYr = getVal('a_litters_yr');
+  const weanLitter = getVal('a_wean_litter');
+  const nurserySurv = getVal('a_nursery_surv') / 100;
+  const cullRate = getVal('a_cull_rate') / 100;
+  const mktPrice = getVal('a_market_price');
+
+  // 自動連動標籤上的拍賣牌價基準
+  const lblBase10 = document.getElementById('lbl_a_base10');
+  if (lblBase10) {
+    lblBase10.textContent = `10kg 基準底價（牌價${mktPrice}元/kg時）`;
+  }
+
+  const littersMo = (sows * littersYr) / 12;
+  const totalWeanedMo = littersMo * weanLitter;
+
+  const pigletRatio = getVal('a_piglet_ratio') / 100;
+  const weanRatio = 1 - pigletRatio;
+
+  const soldWeanMo = totalWeanedMo * weanRatio;
+  const toNurseryMo = totalWeanedMo * pigletRatio;
+  const soldPigletMo = toNurseryMo * nurserySurv;
+  const totalSoldPigletsMo = soldWeanMo + soldPigletMo;
+
+  const cullSowsMo = (sows * cullRate) / 12;
+  const buyGiltsMo = cullSowsMo;
+
+  // >25kg 保育豬單價計算
+  let pigletUnitPrice = 0;
+  if (document.getElementById('a_piglet_price_mode').value === 'fixed') {
+    pigletUnitPrice = getVal('a_piglet_price');
+  } else {
+    const pWt = getVal('a_piglet_wt');
+    const pBaseWt = getVal('a_piglet_base_wt');
+    const pBasePrice = getVal('a_piglet_base_price');
+    const pOverRate = getVal('a_piglet_over_rate');
+    pigletUnitPrice = pBasePrice + (pWt - pBaseWt) * pOverRate;
+  }
+  document.getElementById('a_piglet_price_preview').textContent = `目前保育豬核算單價：${fmt(pigletUnitPrice)} 元/頭`;
+
+  // 離乳仔豬單價計算（自動代入上方毛豬拍賣牌價基準）
+  let weanUnitPrice = 0;
+  if (document.getElementById('a_wean_price_mode').value === 'fixed') {
+    weanUnitPrice = getVal('a_wean_fixed_price');
+  } else {
+    const weanWt = getVal('a_wean_wt');
+    const base10 = getVal('a_base10_price');
+    const wtDiffPrice = getVal('a_wt_diff_price');
+    // base10 即為當前設定牌價 (mktPrice) 下之 10kg 基準底價
+    weanUnitPrice = base10 + (weanWt - 10) * wtDiffPrice;
+  }
+  document.getElementById('a_wean_price_preview').textContent = `目前離乳仔豬核算單價：${fmt(weanUnitPrice)} 元/頭`;
+
+  const cullPrice = getVal('a_cull_price');
+  const giltPrice = getVal('a_gilt_price');
+
+  // 收入（>25kg保育豬排第一主力）
+  const revPiglet = soldPigletMo * pigletUnitPrice;
+  const revWean = soldWeanMo * weanUnitPrice;
+  const revCull = cullSowsMo * cullPrice;
+  const totalRev = revPiglet + revWean + revCull;
+
+  // 營業成本（女豬更新成本）
+  const costGilt = buyGiltsMo * giltPrice;
+  const grossProfit = totalRev - costGilt;
+
+  // 營業費用
+  const sowFeedKgMo = (sows * getVal('a_sow_feed_yr')) / 12;
+  const weanFeedKgMo = totalWeanedMo * getVal('a_wean_feed_kg');
+  const pigletFeedKgMo = soldPigletMo * getVal('a_piglet_feed_kg');
+  const expFeed = sowFeedKgMo * getVal('a_sow_feed_price') + (weanFeedKgMo + pigletFeedKgMo) * getVal('a_nursery_feed_price');
+
+  const expSalary = getVal('a_staff_cnt') * getVal('a_staff_sal') + getVal('a_bonus_mo');
+  const expVac = totalSoldPigletsMo * getVal('a_vac_head');
+  const expMed = totalSoldPigletsMo * getVal('a_med_head');
+  const expSemen = littersMo * getVal('a_semen_litter');
+  const expRent = getVal('a_rent_mo');
+  const expUtil = getVal('a_util_mo');
+  const expRepair = getVal('a_repair_mo');
+  const expDepr = getVal('a_depr_mo');
+  const expMisc = getVal('a_misc_mo');
+
+  const totalOpEx = expFeed + expSalary + expVac + expMed + expSemen + expRent + expUtil + expRepair + expDepr + expMisc;
+  const opProfit = grossProfit - totalOpEx;
+
+  // 融資
+  const loan = calcLoan(getVal('a_loan_amt'), getVal('a_loan_rate'), getVal('a_loan_months'), document.getElementById('a_loan_type').value);
+  const netProfit = opProfit - loan.interestMo;
+
+  const totalAllCost = costGilt + totalOpEx + loan.interestMo;
+  const netCostAfterCull = totalAllCost - revCull;
+  const unitFullCost = totalSoldPigletsMo > 0 ? (netCostAfterCull / totalSoldPigletsMo) : 0;
+
+  // 更新 KPI
+  document.getElementById('kpi_rev').textContent = fmt(totalRev) + ' 元';
+  document.getElementById('kpi_rev_sub').textContent = `年度：${fmt(totalRev * 12)} 元（月出 ${fmt(totalSoldPigletsMo)} 頭）`;
+  document.getElementById('kpi_exp').textContent = fmt(totalAllCost) + ' 元';
+  document.getElementById('kpi_exp_sub').textContent = `飼料占總成本費用：${totalAllCost > 0 ? (expFeed / totalAllCost * 100).toFixed(1) : 0}%`;
+  const pEl = document.getElementById('kpi_profit');
+  pEl.textContent = fmt(netProfit) + ' 元';
+  pEl.className = 'k-val ' + (netProfit >= 0 ? 'pos' : 'neg');
+  document.getElementById('kpi_profit_sub').textContent = `稅前淨利率：${totalRev > 0 ? (netProfit / totalRev * 100).toFixed(1) : 0}%`;
+  document.getElementById('kpi_unit_label').textContent = '每頭出豬完全成本（扣淘汰）';
+  document.getElementById('kpi_unit_cost').textContent = fmt(unitFullCost) + ' 元/頭';
+  document.getElementById('kpi_be_sub').textContent = `保育豬 ${fmt(pigletUnitPrice)} / 離乳豬 ${fmt(weanUnitPrice)}`;
+
+  // 損益表結構
+  latestPnlRows = [
+    { type: 'cat', name: '■ 營業收入' },
+    { type: 'item', name: '銷貨收入－>25kg 保育豬（主力）', note: `${fmt(soldPigletMo)} 頭 (@${fmt(pigletUnitPrice)})`, mo: revPiglet, yr: revPiglet * 12, pct: '' },
+    { type: 'item', name: '銷貨收入－離乳仔豬', note: `${fmt(soldWeanMo)} 頭 (@${fmt(weanUnitPrice)})`, mo: revWean, yr: revWean * 12, pct: '' },
+    { type: 'item', name: '銷貨收入－淘汰種母豬', note: `${cullSowsMo.toFixed(1)} 頭 (@${fmt(cullPrice)})`, mo: revCull, yr: revCull * 12, pct: '' },
+    { type: 'total', name: '營業收入合計', note: `仔豬共 ${fmt(totalSoldPigletsMo)} 頭`, mo: totalRev, yr: totalRev * 12, pct: '' },
+
+    { type: 'cat', name: '■ 營業成本' },
+    { type: 'item', name: '種豬更新成本（購入新女豬）', note: `${buyGiltsMo.toFixed(1)} 頭 (@${fmt(giltPrice)})`, mo: costGilt, yr: costGilt * 12, pct: totalAllCost > 0 ? (costGilt / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'total', name: '營業毛利', note: `毛利率 ${totalRev > 0 ? (grossProfit / totalRev * 100).toFixed(1) : 0}%`, mo: grossProfit, yr: grossProfit * 12, pct: '' },
+
+    { type: 'cat', name: '■ 營業費用' },
+    { type: 'item', name: '飼料費（母豬＋教槽保育料）', note: `月耗 ${fmt(sowFeedKgMo + weanFeedKgMo + pigletFeedKgMo)} kg`, mo: expFeed, yr: expFeed * 12, pct: totalAllCost > 0 ? (expFeed / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '薪資與績效獎金支出', note: `${getVal('a_staff_cnt')} 人編制`, mo: expSalary, yr: expSalary * 12, pct: totalAllCost > 0 ? (expSalary / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '疫苗費用', note: `${fmt(getVal('a_vac_head'))} 元/頭`, mo: expVac, yr: expVac * 12, pct: totalAllCost > 0 ? (expVac / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '藥品與保健費用', note: `${fmt(getVal('a_med_head'))} 元/頭`, mo: expMed, yr: expMed * 12, pct: totalAllCost > 0 ? (expMed / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '公豬精液與配種費', note: `月配 ${littersMo.toFixed(1)} 窩`, mo: expSemen, yr: expSemen * 12, pct: totalAllCost > 0 ? (expSemen / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '場地租金支出', note: '固定月租', mo: expRent, yr: expRent * 12, pct: totalAllCost > 0 ? (expRent / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '水電瓦斯費', note: '固定估算', mo: expUtil, yr: expUtil * 12, pct: totalAllCost > 0 ? (expUtil / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '修繕與水電材料費', note: '固定預備', mo: expRepair, yr: expRepair * 12, pct: totalAllCost > 0 ? (expRepair / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '設備與建設折舊攤提', note: '非現金折舊', mo: expDepr, yr: expDepr * 12, pct: totalAllCost > 0 ? (expDepr / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '其他營業費用（運費/雜支）', note: '固定估算', mo: expMisc, yr: expMisc * 12, pct: totalAllCost > 0 ? (expMisc / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'total', name: '營業費用合計', note: '', mo: totalOpEx, yr: totalOpEx * 12, pct: '' },
+    { type: 'total', name: '營業淨利', note: '', mo: opProfit, yr: opProfit * 12, pct: '' },
+
+    { type: 'cat', name: '■ 營業外收支' },
+    { type: 'item', name: '貸款利息支出', note: `年利率 ${getVal('a_loan_rate')}%`, mo: loan.interestMo, yr: loan.interestMo * 12, pct: totalAllCost > 0 ? (loan.interestMo / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'total', name: '稅前損益（淨利）', note: `淨利率 ${totalRev > 0 ? (netProfit / totalRev * 100).toFixed(1) : 0}%`, mo: netProfit, yr: netProfit * 12, pct: '' }
+  ];
+
+  renderPnlTable();
+  renderCashFlow(getVal('a_init_cash'), totalRev, costGilt + totalOpEx + loan.interestMo, expDepr, loan.principalMo);
+}
+
+function calcModeB() {
+  const sows = getVal('b_sows');
+  const littersYr = getVal('b_litters_yr');
+  const weanLitter = getVal('b_wean_litter');
+  const nurserySurv = getVal('b_nursery_surv') / 100;
+  const finishSurv = getVal('b_finish_surv') / 100;
+
+  const littersMo = (sows * littersYr) / 12;
+  const totalWeanedMo = littersMo * weanLitter;
+
+  const weanRatio = getVal('b_wean_ratio') / 100;
+  const pigletRatio = getVal('b_piglet_ratio') / 100;
+  const finishRatio = 1 - weanRatio - pigletRatio;
+
+  // 自產出豬分配
+  const soldWeanMo = totalWeanedMo * weanRatio;
+  const soldPigletMo = (totalWeanedMo * pigletRatio) * nurserySurv;
+  const selfToFinishMo = (totalWeanedMo * finishRatio) * nurserySurv;
+
+  // 外購小豬
+  const buyPigletsMo = getVal('b_buy_piglets');
+  const buyPrice = getVal('b_buy_price');
+  const costBuyPiglets = buyPigletsMo * buyPrice;
+
+  // 肉豬上市頭數
+  const totalEnterFinishMo = selfToFinishMo + buyPigletsMo;
+  const soldFinishMo = totalEnterFinishMo * finishSurv;
+
+  // 種母豬淘汰與更新 (40%)
+  const cullSowsMo = (sows * 0.40) / 12;
+  const buyGiltsMo = cullSowsMo;
+  const costGilt = buyGiltsMo * getVal('b_gilt_price');
+
+  // 收入計算
+  const revWean = soldWeanMo * getVal('b_wean_price');
+  const revPiglet = soldPigletMo * getVal('b_piglet_price');
+  const marketWt = getVal('b_market_wt');
+  const marketPrice = getVal('b_market_price');
+  const feeRate = getVal('b_auction_fee_rate') / 100;
+  const grossFinishPrice = marketWt * marketPrice * (1 - feeRate);
+  const revFinish = soldFinishMo * grossFinishPrice;
+  const revCull = cullSowsMo * getVal('b_cull_price');
+
+  const totalRev = revWean + revPiglet + revFinish + revCull;
+  const totalCogs = costBuyPiglets + costGilt;
+  const grossProfit = totalRev - totalCogs;
+
+  // 飼料計算
+  const buyWt = getVal('b_buy_wt');
+  const gainPerHead = Math.max(0, marketWt - buyWt);
+  const effectiveFinishHeads = soldFinishMo + (totalEnterFinishMo - soldFinishMo) * 0.4;
+  const finishFeedKgMo = effectiveFinishHeads * gainPerHead * getVal('b_fcr');
+  const sowNurseryFeedKgMo = ((sows * 1150) / 12) + (totalWeanedMo * 3.5) + ((soldPigletMo + selfToFinishMo) * 32);
+
+  const expFeed = finishFeedKgMo * getVal('b_finish_feed_price') + sowNurseryFeedKgMo * getVal('b_sow_feed_price');
+  const expSalary = getVal('b_staff_cnt') * getVal('b_staff_sal') + getVal('b_bonus_mo');
+
+  const totalOutputHeads = soldWeanMo + soldPigletMo + soldFinishMo;
+  const expVac = totalOutputHeads * getVal('b_vac_head');
+  const expMed = totalOutputHeads * getVal('b_med_head');
+  const expFreight = soldFinishMo * getVal('b_freight_head');
+  const expRent = getVal('b_rent_mo');
+  const expUtil = getVal('b_util_mo');
+  const expWaste = getVal('b_waste_mo');
+  const expRepair = getVal('b_repair_mo');
+  const expDepr = getVal('b_depr_mo');
+  const expMisc = getVal('b_misc_mo');
+
+  const totalOpEx = expFeed + expSalary + expVac + expMed + expFreight + expRent + expUtil + expWaste + expRepair + expDepr + expMisc;
+  const opProfit = grossProfit - totalOpEx;
+
+  const loan = calcLoan(getVal('b_loan_amt'), getVal('b_loan_rate'), getVal('b_loan_months'), document.getElementById('b_loan_type').value);
+  const netProfit = opProfit - loan.interestMo;
+
+  const totalAllCost = totalCogs + totalOpEx + loan.interestMo;
+
+  // 損益兩平牌價（反推肉豬部分）
+  const finishCostPool = totalAllCost - revWean - revPiglet - revCull;
+  const bePriceKg = (soldFinishMo > 0 && marketWt > 0 && (1 - feeRate) > 0)
+    ? finishCostPool / (soldFinishMo * marketWt * (1 - feeRate))
+    : 0;
+
+  // 更新 KPI
+  document.getElementById('kpi_rev').textContent = fmt(totalRev) + ' 元';
+  document.getElementById('kpi_rev_sub').textContent = `年度：${fmt(totalRev * 12)} 元（肉豬 ${fmt(soldFinishMo)} 頭/月）`;
+  document.getElementById('kpi_exp').textContent = fmt(totalAllCost) + ' 元';
+  document.getElementById('kpi_exp_sub').textContent = `飼料占總成本費用：${totalAllCost > 0 ? (expFeed / totalAllCost * 100).toFixed(1) : 0}%`;
+  const pEl = document.getElementById('kpi_profit');
+  pEl.textContent = fmt(netProfit) + ' 元';
+  pEl.className = 'k-val ' + (netProfit >= 0 ? 'pos' : 'neg');
+  document.getElementById('kpi_profit_sub').textContent = `稅前淨利率：${totalRev > 0 ? (netProfit / totalRev * 100).toFixed(1) : 0}%`;
+  document.getElementById('kpi_unit_label').textContent = '肉豬損益兩平拍賣牌價';
+  document.getElementById('kpi_unit_cost').textContent = bePriceKg.toFixed(1) + ' 元/kg';
+  document.getElementById('kpi_be_sub').textContent = `目前設定牌價：${marketPrice} 元/kg`;
+
+  latestPnlRows = [
+    { type: 'cat', name: '■ 營業收入' },
+    { type: 'item', name: '銷貨收入－上市肉豬（淨額）', note: `${fmt(soldFinishMo)} 頭 (${marketWt}kg, 扣手續費後均價 ${fmt(grossFinishPrice)})`, mo: revFinish, yr: revFinish * 12, pct: '' },
+    { type: 'item', name: '銷貨收入－>25kg 保育豬', note: `${fmt(soldPigletMo)} 頭 (@${fmt(getVal('b_piglet_price'))})`, mo: revPiglet, yr: revPiglet * 12, pct: '' },
+    { type: 'item', name: '銷貨收入－離乳仔豬', note: `${fmt(soldWeanMo)} 頭 (@${fmt(getVal('b_wean_price'))})`, mo: revWean, yr: revWean * 12, pct: '' },
+    { type: 'item', name: '銷貨收入－淘汰種母豬', note: `${cullSowsMo.toFixed(1)} 頭 (@${fmt(getVal('b_cull_price'))})`, mo: revCull, yr: revCull * 12, pct: '' },
+    { type: 'total', name: '營業收入合計', note: `總出豬 ${fmt(totalOutputHeads)} 頭`, mo: totalRev, yr: totalRev * 12, pct: '' },
+
+    { type: 'cat', name: '■ 營業成本' },
+    { type: 'item', name: '進貨成本－外購小豬', note: `${fmt(buyPigletsMo)} 頭 (@${fmt(buyPrice)})`, mo: costBuyPiglets, yr: costBuyPiglets * 12, pct: totalAllCost > 0 ? (costBuyPiglets / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '種豬更新成本（購入新女豬）', note: `${buyGiltsMo.toFixed(1)} 頭 (@${fmt(getVal('b_gilt_price'))})`, mo: costGilt, yr: costGilt * 12, pct: totalAllCost > 0 ? (costGilt / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'total', name: '營業毛利', note: `毛利率 ${totalRev > 0 ? (grossProfit / totalRev * 100).toFixed(1) : 0}%`, mo: grossProfit, yr: grossProfit * 12, pct: '' },
+
+    { type: 'cat', name: '■ 營業費用' },
+    { type: 'item', name: '飼料費（肉豬育肥＋母豬保育）', note: `月耗 ${fmt(finishFeedKgMo + sowNurseryFeedKgMo)} kg`, mo: expFeed, yr: expFeed * 12, pct: totalAllCost > 0 ? (expFeed / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '薪資與績效獎金支出', note: `${getVal('b_staff_cnt')} 人編制`, mo: expSalary, yr: expSalary * 12, pct: totalAllCost > 0 ? (expSalary / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '疫苗費用', note: `${fmt(getVal('b_vac_head'))} 元/頭`, mo: expVac, yr: expVac * 12, pct: totalAllCost > 0 ? (expVac / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '治療藥品與保健費', note: `${fmt(getVal('b_med_head'))} 元/頭`, mo: expMed, yr: expMed * 12, pct: totalAllCost > 0 ? (expMed / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '毛豬抓豬與運費', note: `${fmt(getVal('b_freight_head'))} 元/肉豬`, mo: expFreight, yr: expFreight * 12, pct: totalAllCost > 0 ? (expFreight / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '場地租金支出', note: '固定月租', mo: expRent, yr: expRent * 12, pct: totalAllCost > 0 ? (expRent / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '水電瓦斯費', note: '固定估算', mo: expUtil, yr: expUtil * 12, pct: totalAllCost > 0 ? (expUtil / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '環保廢水處理耗材費', note: '固定估算', mo: expWaste, yr: expWaste * 12, pct: totalAllCost > 0 ? (expWaste / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '修繕與設備維護費', note: '固定預備', mo: expRepair, yr: expRepair * 12, pct: totalAllCost > 0 ? (expRepair / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '設備與建設折舊攤提', note: '非現金折舊', mo: expDepr, yr: expDepr * 12, pct: totalAllCost > 0 ? (expDepr / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'item', name: '其他營業費用（雜支/化製）', note: '固定估算', mo: expMisc, yr: expMisc * 12, pct: totalAllCost > 0 ? (expMisc / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'total', name: '營業費用合計', note: '', mo: totalOpEx, yr: totalOpEx * 12, pct: '' },
+    { type: 'total', name: '營業淨利', note: '', mo: opProfit, yr: opProfit * 12, pct: '' },
+
+    { type: 'cat', name: '■ 營業外收支' },
+    { type: 'item', name: '貸款利息支出', note: `年利率 ${getVal('b_loan_rate')}%`, mo: loan.interestMo, yr: loan.interestMo * 12, pct: totalAllCost > 0 ? (loan.interestMo / totalAllCost * 100).toFixed(1) + '%' : '0%' },
+    { type: 'total', name: '稅前損益（淨利）', note: `淨利率 ${totalRev > 0 ? (netProfit / totalRev * 100).toFixed(1) : 0}%`, mo: netProfit, yr: netProfit * 12, pct: '' }
+  ];
+
+  renderPnlTable();
+  renderCashFlow(getVal('b_init_cash'), totalRev, totalAllCost, expDepr, loan.principalMo);
+}
+
+function renderPnlTable() {
+  const tbody = document.getElementById('pnlBody');
+  tbody.innerHTML = '';
+  latestPnlRows.forEach(r => {
+    const tr = document.createElement('tr');
+    if (r.type === 'cat') {
+      tr.className = 'cat-row';
+      tr.innerHTML = `<td colspan="5">${r.name}</td>`;
+    } else if (r.type === 'total') {
+      tr.className = 'total-row';
+      const valClass = r.mo < 0 ? 'neg' : '';
+      tr.innerHTML = `<td>${r.name}</td><td style="text-align:center;color:#64748b;font-weight:normal;">${r.note}</td><td class="${valClass}">${fmt(r.mo)}</td><td class="${valClass}">${fmt(r.yr)}</td><td style="text-align:center;">${r.pct}</td>`;
+    } else {
+      tr.innerHTML = `<td>${r.name}</td><td style="text-align:center;color:#64748b;">${r.note}</td><td>${fmt(r.mo)}</td><td>${fmt(r.yr)}</td><td style="text-align:center;">${r.pct}</td>`;
+    }
+    tbody.appendChild(tr);
+  });
+}
+
+function updateCfMult(idx, val) {
+  cfMultipliers[idx] = parseFloat(val) || 0;
+  calculate();
+}
+
+function renderCashFlow(initCash, baseRevMo, baseTotalCostMo, deprMo, loanPrincipalMo) {
+  const thead = document.getElementById('cfHead');
+  const tbody = document.getElementById('cfBody');
+
+  let headHtml = '<tr><th style="min-width:135px;">現金流項目</th>';
+  for (let m = 1; m <= 12; m++) headHtml += `<th>第 ${m} 月</th>`;
+  headHtml += '<th>12個月合計</th></tr>';
+  thead.innerHTML = headHtml;
+
+  const cashOpExpMo = Math.max(0, baseTotalCostMo - deprMo);
+
+  let revArr = [], opOutArr = [], prinArr = [], netCfArr = [], endCashArr = [];
+  let runningCash = initCash;
+
+  for (let i = 0; i < 12; i++) {
+    const rev = baseRevMo * (cfMultipliers[i] / 100);
+    const opOut = cashOpExpMo;
+    const prin = loanPrincipalMo;
+    const net = rev - opOut - prin;
+    runningCash += net;
+
+    revArr.push(rev);
+    opOutArr.push(opOut);
+    prinArr.push(prin);
+    netCfArr.push(net);
+    endCashArr.push(runningCash);
+  }
+
+  const sum = arr => arr.reduce((a, b) => a + b, 0);
+
+  let bodyHtml = `<tr><td><strong>出貨批次係數(%)</strong></td>`;
+  for (let i = 0; i < 12; i++) {
+    bodyHtml += `<td style="text-align:center;"><input type="number" value="${cfMultipliers[i]}" onchange="updateCfMult(${i}, this.value)">%</td>`;
+  }
+  bodyHtml += `<td style="text-align:center;">平均 ${(sum(cfMultipliers)/12).toFixed(0)}%</td></tr>`;
+
+  bodyHtml += `<tr><td>(+) 本月現金收入</td>`;
+  revArr.forEach(v => bodyHtml += `<td>${fmt(v)}</td>`);
+  bodyHtml += `<td><strong>${fmt(sum(revArr))}</strong></td></tr>`;
+
+  bodyHtml += `<tr><td>(-) 營運現金支出<br><span style="font-size:10px;color:#64748b;">(含租金/利息，已扣折舊)</span></td>`;
+  opOutArr.forEach(v => bodyHtml += `<td>${fmt(v)}</td>`);
+  bodyHtml += `<td><strong>${fmt(sum(opOutArr))}</strong></td></tr>`;
+
+  bodyHtml += `<tr><td>(-) 償還貸款本金</td>`;
+  prinArr.forEach(v => bodyHtml += `<td>${fmt(v)}</td>`);
+  bodyHtml += `<td><strong>${fmt(sum(prinArr))}</strong></td></tr>`;
+
+  bodyHtml += `<tr class="total-row"><td>本月淨現金流量</td>`;
+  netCfArr.forEach(v => bodyHtml += `<td class="${v < 0 ? 'neg' : 'pos'}">${fmt(v)}</td>`);
+  const totNet = sum(netCfArr);
+  bodyHtml += `<td class="${totNet < 0 ? 'neg' : 'pos'}">${fmt(totNet)}</td></tr>`;
+
+  bodyHtml += `<tr class="total-row"><td>期末週轉現金餘額<br><span style="font-size:10px;color:#64748b;">(期初 ${fmt(initCash)})</span></td>`;
+  endCashArr.forEach(v => bodyHtml += `<td class="${v < 0 ? 'neg' : ''}">${fmt(v)}</td>`);
+  bodyHtml += `<td>最低: <span class="${Math.min(...endCashArr) < 0 ? 'neg' : ''}">${fmt(Math.min(...endCashArr))}</span></td></tr>`;
+
+  tbody.innerHTML = bodyHtml;
+
+  latestCfData = { initCash, revArr, opOutArr, prinArr, netCfArr, endCashArr };
+}
+
+function resetDefaults() {
+  cfMultipliers = [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100];
+  location.reload();
+}
+
+// 嚴格套用純白底色 (#FFFFFF)、純黑文字 (#000000)、黑色實線框線匯出 Excel
+function exportToExcel() {
+  if (typeof XLSX === 'undefined') {
+    alert('Excel 匯出套件載入中，請確認網路連線後再試一次。');
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+  const farmName = document.getElementById('farmName').value || '評估牧場';
+  const evalYear = document.getElementById('evalYear').value || '115年度';
+  const modeTitle = currentMode === 'A' ? '模式A：繁殖場（>25kg保育豬／離乳仔豬）' : '模式B：一貫／外購育肥場（肉豬）';
+
+  const borderAll = {
+    top: { style: 'thin', color: { rgb: '000000' } },
+    bottom: { style: 'thin', color: { rgb: '000000' } },
+    left: { style: 'thin', color: { rgb: '000000' } },
+    right: { style: 'thin', color: { rgb: '000000' } }
+  };
+  const styleTitle = {
+    fill: { fgColor: { rgb: 'FFFFFF' } },
+    font: { name: '微軟正黑體', sz: 14, bold: true, color: { rgb: '000000' } },
+    alignment: { horizontal: 'left', vertical: 'center' }
+  };
+  const styleSubTitle = {
+    fill: { fgColor: { rgb: 'FFFFFF' } },
+    font: { name: '微軟正黑體', sz: 10, bold: false, color: { rgb: '000000' } },
+    alignment: { horizontal: 'left', vertical: 'center' }
+  };
+  const styleHeader = {
+    fill: { fgColor: { rgb: 'FFFFFF' } },
+    font: { name: '微軟正黑體', sz: 11, bold: true, color: { rgb: '000000' } },
+    border: borderAll,
+    alignment: { horizontal: 'center', vertical: 'center', wrapText: true }
+  };
+  const styleCat = {
+    fill: { fgColor: { rgb: 'FFFFFF' } },
+    font: { name: '微軟正黑體', sz: 11, bold: true, color: { rgb: '000000' } },
+    border: borderAll,
+    alignment: { horizontal: 'left', vertical: 'center' }
+  };
+  const styleText = {
+    fill: { fgColor: { rgb: 'FFFFFF' } },
+    font: { name: '微軟正黑體', sz: 10, bold: false, color: { rgb: '000000' } },
+    border: borderAll,
+    alignment: { horizontal: 'left', vertical: 'center' }
+  };
+  const styleTextBold = {
+    fill: { fgColor: { rgb: 'FFFFFF' } },
+    font: { name: '微軟正黑體', sz: 10, bold: true, color: { rgb: '000000' } },
+    border: borderAll,
+    alignment: { horizontal: 'left', vertical: 'center' }
+  };
+  const styleCenter = {
+    fill: { fgColor: { rgb: 'FFFFFF' } },
+    font: { name: '微軟正黑體', sz: 10, bold: false, color: { rgb: '000000' } },
+    border: borderAll,
+    alignment: { horizontal: 'center', vertical: 'center' }
+  };
+  const styleNum = {
+    fill: { fgColor: { rgb: 'FFFFFF' } },
+    font: { name: '微軟正黑體', sz: 10, bold: false, color: { rgb: '000000' } },
+    border: borderAll,
+    numFmt: '#,##0',
+    alignment: { horizontal: 'right', vertical: 'center' }
+  };
+  const styleNumBold = {
+    fill: { fgColor: { rgb: 'FFFFFF' } },
+    font: { name: '微軟正黑體', sz: 10, bold: true, color: { rgb: '000000' } },
+    border: borderAll,
+    numFmt: '#,##0',
+    alignment: { horizontal: 'right', vertical: 'center' }
+  };
+
+  // --- 工作表 1：綜合損益預估表 ---
+  const ws1Data = [
+    [`${farmName} － 綜合損益與成本結構預估表（${evalYear}）`],
+    [`試算模型：${modeTitle} ｜ 製表日期：${new Date().toLocaleDateString('zh-TW')}`],
+    [],
+    ['會計項目', '月均頭數 / 計算說明', '單月平均金額 (元)', '年度累計金額 (元)', '占總成本費用比例']
+  ];
+
+  latestPnlRows.forEach(r => {
+    if (r.type === 'cat') {
+      ws1Data.push([r.name, '', '', '', '']);
+    } else {
+      ws1Data.push([r.name, r.note, Math.round(r.mo), Math.round(r.yr), r.pct]);
+    }
+  });
+
+  const ws1 = XLSX.utils.aoa_to_sheet(ws1Data);
+  ws1['!cols'] = [{ wch: 34 }, { wch: 28 }, { wch: 20 }, { wch: 22 }, { wch: 18 }];
+  ws1['A1'].s = styleTitle;
+  ws1['A2'].s = styleSubTitle;
+
+  for (let c = 0; c < 5; c++) {
+    const cellRef = XLSX.utils.encode_cell({ r: 3, c });
+    if (ws1[cellRef]) ws1[cellRef].s = styleHeader;
+  }
+
+  latestPnlRows.forEach((r, idx) => {
+    const rowIdx = idx + 4;
+    for (let c = 0; c < 5; c++) {
+      const ref = XLSX.utils.encode_cell({ r: rowIdx, c });
+      if (!ws1[ref]) ws1[ref] = { t: 's', v: '' };
+      if (r.type === 'cat') {
+        ws1[ref].s = styleCat;
+      } else if (r.type === 'total') {
+        ws1[ref].s = (c === 2 || c === 3) ? styleNumBold : (c === 0 ? styleTextBold : styleCenter);
+      } else {
+        ws1[ref].s = (c === 2 || c === 3) ? styleNum : (c === 0 ? styleText : styleCenter);
+      }
+    }
+  });
+  XLSX.utils.book_append_sheet(wb, ws1, '綜合損益預估表');
+
+  // --- 工作表 2：12個月動態現金流 ---
+  const cfHeaders = ['現金流項目'];
+  for (let m = 1; m <= 12; m++) cfHeaders.push(`第${m}月`);
+  cfHeaders.push('12個月合計 / 最低水位');
+
+  const sum = arr => arr.reduce((a, b) => a + b, 0);
+  const ws2Data = [
+    [`${farmName} － 12 個月動態現金流與週轉金預測表（${evalYear}）`],
+    [`期初週轉現金：${fmt(latestCfData.initCash)} 元 ｜ 試算模型：${modeTitle}`],
+    [],
+    cfHeaders,
+    ['出貨批次係數 (%)', ...cfMultipliers.map(v => v + '%'), `平均 ${(sum(cfMultipliers)/12).toFixed(0)}%`],
+    ['(+) 本月現金收入', ...latestCfData.revArr.map(Math.round), Math.round(sum(latestCfData.revArr))],
+    ['(-) 營運現金支出（含租金與利息，已扣折舊）', ...latestCfData.opOutArr.map(Math.round), Math.round(sum(latestCfData.opOutArr))],
+    ['(-) 償還貸款本金', ...latestCfData.prinArr.map(Math.round), Math.round(sum(latestCfData.prinArr))],
+    ['本月淨現金流量', ...latestCfData.netCfArr.map(Math.round), Math.round(sum(latestCfData.netCfArr))],
+    ['期末週轉現金餘額', ...latestCfData.endCashArr.map(Math.round), Math.round(Math.min(...latestCfData.endCashArr))]
+  ];
+
+  const ws2 = XLSX.utils.aoa_to_sheet(ws2Data);
+  ws2['!cols'] = [{ wch: 38 }, ...Array(12).fill({ wch: 14 }), { wch: 20 }];
+  ws2['A1'].s = styleTitle;
+  ws2['A2'].s = styleSubTitle;
+
+  for (let c = 0; c < 14; c++) {
+    const ref = XLSX.utils.encode_cell({ r: 3, c });
+    if (ws2[ref]) ws2[ref].s = styleHeader;
+  }
+  for (let r = 4; r <= 9; r++) {
+    const isTotal = (r === 8 || r === 9);
+    for (let c = 0; c < 14; c++) {
+      const ref = XLSX.utils.encode_cell({ r, c });
+      if (!ws2[ref]) ws2[ref] = { t: 's', v: '' };
+      if (c === 0) {
+        ws2[ref].s = isTotal ? styleTextBold : styleText;
+      } else if (r === 4) {
+        ws2[ref].s = styleCenter;
+      } else {
+        ws2[ref].s = (isTotal || c === 13) ? styleNumBold : styleNum;
+      }
+    }
+  }
+  XLSX.utils.book_append_sheet(wb, ws2, '12個月動態現金流');
+
+  // --- 工作表 3：參數設定明細 ---
+  const ws3Data = [
+    [`${farmName} － 試算參數設定明細（${evalYear}）`],
+    [],
+    ['設定區塊', '參數名稱', '設定數值', '單位']
+  ];
+  const containerId = currentMode === 'A' ? 'inputsA' : 'inputsB';
+  const groups = document.querySelectorAll(`#${containerId} .sec-group`);
+  groups.forEach(g => {
+    const secName = g.querySelector('h3').textContent;
+    const rows = g.querySelectorAll('.form-row');
+    rows.forEach(row => {
+      const lbl = row.querySelector('label').textContent;
+      const inp = row.querySelector('input, select');
+      const unitEl = row.querySelector('.unit');
+      let val = inp.value;
+      if (inp.tagName === 'SELECT') {
+        val = inp.options[inp.selectedIndex].text;
+      }
+      ws3Data.push([secName, lbl, val, unitEl ? unitEl.textContent : '']);
+    });
+  });
+
+  const ws3 = XLSX.utils.aoa_to_sheet(ws3Data);
+  ws3['!cols'] = [{ wch: 26 }, { wch: 34 }, { wch: 22 }, { wch: 12 }];
+  ws3['A1'].s = styleTitle;
+  for (let c = 0; c < 4; c++) {
+    const ref = XLSX.utils.encode_cell({ r: 2, c });
+    if (ws3[ref]) ws3[ref].s = styleHeader;
+  }
+  for (let r = 3; r < ws3Data.length; r++) {
+    for (let c = 0; c < 4; c++) {
+      const ref = XLSX.utils.encode_cell({ r, c });
+      if (!ws3[ref]) ws3[ref] = { t: 's', v: '' };
+      ws3[ref].s = c === 2 ? styleCenter : styleText;
+    }
+  }
+  XLSX.utils.book_append_sheet(wb, ws3, '試算參數設定');
+
+  XLSX.writeFile(wb, `${farmName}_損益與現金流試算_${evalYear}.xlsx`);
+}
+
+// 綁定所有輸入即時運算
+document.querySelectorAll('input, select').forEach(el => {
+  el.addEventListener('input', calculate);
+  el.addEventListener('change', calculate);
+});
+
+// 初始化計算
+calculate();
+</script>
+</body>
+</html>
